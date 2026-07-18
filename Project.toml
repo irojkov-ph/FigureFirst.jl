@@ -1,0 +1,13 @@
+name = "FigureFirst"
+uuid = "00000000-0000-0000-0000-000000000001"
+authors = []
+version = "0.1.0"
+
+[deps]
+LightXML = "9c8b4983-aa76-5018-a973-4c85ecc9e179"
+PyPlot   = "d330b81b-6aea-500a-939a-2ce795aea3ee"
+
+[compat]
+julia    = "1.9"
+LightXML = "0.9"
+PyPlot   = "2.11"
