@@ -75,9 +75,10 @@ plot_f = plot(y, envelope.(y); style..., xlabel="y", ylabel="u", title="x = $cen
               color=orange, linewidth=1.6, fillrange=0, fillalpha=0.25)
 
 # Setting size and appending all plots to the layout systematically
+fit_style = Dict("b"=>:plotarea,"c"=>:plotarea,"d"=>:plotarea,"e"=>:figure,"f"=>:figure)
 for (name, p) in ("b" => plot_b, "c" => plot_c,
                   "d" => plot_d, "e" => plot_e, "f" => plot_f)
-    set_size_according_layout!(p, layout, name)
+    set_size_according_layout!(p, layout, name; fit=fit_style[name])
     append_figure_to_layer!(layout, p, "Plots")
 end
 

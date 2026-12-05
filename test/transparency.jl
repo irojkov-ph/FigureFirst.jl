@@ -7,7 +7,7 @@
     b = plot([2, 1]; options..., background_color_inside=:cyan, linecolor=:red)
     p = plot(a, b; layout=(1, 2), background_color_outside=:magenta)
     layout = FigureLayout(TEMPLATE)
-    set_size_according_layout!(p, layout, ("fig", "a"))
+    set_size_according_layout!(p, layout, ("fig", "a"); fit=:figure)
     append_figure_to_layer!(layout, p, "mpl_layer")
 
     nodes = elements(by_id(XML.root(layout.doc), "data"))

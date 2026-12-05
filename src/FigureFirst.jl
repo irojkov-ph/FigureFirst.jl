@@ -16,6 +16,7 @@ include("svg_parsing.jl")
 include("layout.jl")
 include("png.jl")
 include("inkscape_pdf.jl")
+include("plotarea.jl")
 include("output.jl")
 
 end

@@ -1,6 +1,6 @@
 # FigureFirst.jl
 
-Design a figure layout in Inkscape, then fill its panels with Plots.jl. Draw a rectangle where each plot should go and keep illustrations, panel letters, and other artwork in the SVG. The rectangle sets the size of the whole plot, including its labels, legend, and margins. It can also hold a Plots.jl layout with several subplots.
+Design a figure layout in Inkscape, then fill its panels with Plots.jl. By default, each guide rectangle sets the position and size of the area where the data is drawn. You can align the axes across panels and keep illustrations, panel letters, and other artwork in the SVG.
 
 FigureFirst.jl is inspired by the Python package **FigureFirst**. The Python workflow turns annotated rectangles into Matplotlib axes and lets you draw on those axes. In Julia, you create an ordinary Plots.jl plot, size it to a named rectangle, and append it to an Inkscape layer. The embedded plot has a transparent background and can be selected and moved as a group. [Original FigureFirst project](https://github.com/FlyRanch/figurefirst)
 
@@ -27,11 +27,11 @@ julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. example/compose_figure.jl
 ```
 
-The example fills all six rectangles in the template and writes SVG, PDF, and PNG files to `example/output/`. [Example script](example/compose_figure.jl) · [Inkscape template](example/layout.svg) · [Composed SVG](example/output/figure.svg) · [Composed PDF](example/output/figure.pdf)
+The example fills six rectangles and writes SVG, PDF, and PNG files to `example/output/`. Panels `a` through `d` use their guides for the data area. Panel `e` and its inset `f` use `fit=:figure` because their guides include room for labels and margins. [Example script](example/compose_figure.jl) · [Inkscape template](example/layout.svg) · [Composed SVG](example/output/figure.svg) · [Composed PDF](example/output/figure.pdf)
 
 ## Place a plot
 
-Start Julia with `julia --project=.` from the repository root. This example fills panel `a` and hides the guide rectangles when saving.
+Start Julia with `julia --project=.` from the repository root. This example fills panel `b` and hides the guide rectangles when saving.
 
 ```julia
 using FigureFirst, Plots
@@ -41,16 +41,26 @@ x = range(0, 2π; length=200)
 p = plot(x, sin.(x); xlabel="Phase (rad)", ylabel="Signal",
          legend=false, bottom_margin=4Plots.mm)
 
-set_size_according_layout!(p, layout, "a")
+set_size_according_layout!(p, layout, "b")
 append_figure_to_layer!(layout, p, "Plots")
 save(layout, "my_figure.svg")
 ```
 
 Sizing records which rectangle belongs to each plot. You can size several plots first and append them in whichever order they should be drawn.
 
+### Choose what the guide rectangle fits
+
+`set_size_according_layout!` defaults to `fit=:plotarea`. This mode supports a single 2D Cartesian plot using the GR backend. A 60 mm × 40 mm guide gives the data area those dimensions in the exported SVG. Leave room around the guide for tick labels, axis labels, titles, outside legends, and colorbars. Panels with the same guide width will have the same plotting width even if their tick labels take up different amounts of space. If you fix both the axis limits and the data aspect ratio, choose a guide with a matching aspect ratio.
+
+Use `fit=:figure` when the guide reserves space for the entire canvas, including its labels, legend, and margins. Choose this mode for figures with multiple subplots, 3D or polar plots, and other SVG-capable backends. If an existing template was designed for whole figures, add the keyword to its sizing calls to preserve the original placement.
+
+```julia
+set_size_according_layout!(p, layout, "a"; fit=:figure)
+```
+
 ## Prepare an Inkscape template
 
-1. Create a guide layer and draw a rectangle for each complete plot. Put panel letters and artwork you want to keep visible on a separate layer.
+1. Create a guide layer and draw a rectangle for each whole figure or data area you want to place. Put panel letters and artwork you want to keep visible on a separate layer.
 2. In Inkscape’s XML Editor, give the SVG root the namespace declaration `xmlns:figurefirst="http://flyranch.github.io/figurefirst/"`. Add a `figurefirst:axis` child to each guide rectangle and give it a unique `figurefirst:name`. Panel `a` looks like this in the SVG.
 
    ```xml

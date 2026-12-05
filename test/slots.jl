@@ -18,7 +18,7 @@
         layout = template(rect("a", 200))
         @test collect(keys(layout.slots)) == ["a"]
         for id in ("a", ("fig", "a"), ("none", "a"))
-            @test set_size_according_layout!(p, layout, id) === p
+            @test set_size_according_layout!(p, layout, id; fit=:figure) === p
             @test p[:size] == (200, 50)
         end
         append_figure_to_layer!(layout, p, "Data")
@@ -29,9 +29,9 @@
         grouped = """<g><ff:figure ff:name="fig"/>$(rect("a", 100))$(rect("b", 300))</g>"""
         mixed = template(rect("a", 200) * grouped)
         @test_throws ArgumentError set_size_according_layout!(p, mixed, "a")
-        set_size_according_layout!(p, mixed, ("fig", "a"))
+        set_size_according_layout!(p, mixed, ("fig", "a"); fit=:figure)
         @test p[:size] == (100, 50)
-        set_size_according_layout!(p, mixed, "b")
+        set_size_according_layout!(p, mixed, "b"; fit=:figure)
         @test p[:size] == (300, 50)
         @test_throws ArgumentError template(rect("a", 100) * rect("a", 200))
     end

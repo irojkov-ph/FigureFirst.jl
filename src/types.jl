@@ -1,7 +1,7 @@
 """
     FigureSlot
 
-A rectangle reserved for an entire plot. Its `x`, `y`, `width`, and `height`
+A guide rectangle in the template. Its `x`, `y`, `width`, and `height`
 are SVG user units local to the rectangle. The affine matrix `transform` maps
 these coordinates into the document's viewBox.
 """
@@ -15,11 +15,16 @@ end
 
 const SlotKey = Union{String,Tuple{String,String}}
 
+struct PlotTarget
+    slot::FigureSlot
+    fit::Symbol
+end
+
 """
     FigureLayout(filename; hide_layers=String[], dpi=300)
 
 Read an Inkscape SVG with FigureFirst annotations. Each annotated rectangle
-reserves space for one complete plot, including its labels, legend and margins.
+can guide the placement of a whole plot or its data area.
 Use `keys(layout.slots)` to list the rectangle names. A rectangle inside a
 legacy FigureFirst figure group has the key `(figure_name, rectangle_name)`.
 `dpi` determines the pixel dimensions of plots fitted to these rectangles.
@@ -33,7 +38,7 @@ struct FigureLayout
     svg_height_mm::Float64
     mm_per_unit::Tuple{Float64,Float64}
     slots::Dict{SlotKey,FigureSlot}
-    plot_targets::WeakKeyDict{Plots.Plot,FigureSlot}
+    plot_targets::WeakKeyDict{Plots.Plot,PlotTarget}
     hidden_layers::Vector{String}
     dpi::Float64
 end

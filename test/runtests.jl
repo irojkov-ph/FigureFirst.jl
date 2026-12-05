@@ -62,13 +62,13 @@ end
     x = 1:100
     p = plot(x, exp.(x ./ 10); legend=false)
     plot!(p; xlabel="x axis", ylabel="y axis")
-    set_size_according_layout!(p, layout, ("fig", "a"))
+    set_size_according_layout!(p, layout, ("fig", "a"); fit=:figure)
     @test p[:size] == (600, 300)  # 2 inches by 1 inch at 300 dpi
 
     q = plot(plot(x, sin.(x)), plot(x, cos.(x)); layout=(2, 1), legend=false)
     @test_throws ArgumentError append_figure_to_layer!(layout, q, "mpl_layer")
     @test_throws KeyError set_size_according_layout!(q, layout, ("fig", "missing"))
-    set_size_according_layout!(q, layout, ("overview", "a"))
+    set_size_according_layout!(q, layout, ("overview", "a"); fit=:figure)
     @test q[:size] == (360, 288)
     @test_throws ArgumentError append_figure_to_layer!(FigureLayout(TEMPLATE), p, "mpl_layer")
 
@@ -129,3 +129,4 @@ include("transparency.jl")
 include("page_size.jl")
 include("layers.jl")
 include("slots.jl")
+include("plotarea.jl")

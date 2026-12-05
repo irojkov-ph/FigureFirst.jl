@@ -7,7 +7,7 @@ function FigureLayout(filename::AbstractString; hide_layers=String[], dpi::Real=
         box, w, h, mm_per_unit = _page_geometry(svg)
         layout = FigureLayout(filename, doc, box, w, h, mm_per_unit,
                               Dict{SlotKey,FigureSlot}(),
-                              WeakKeyDict{Plots.Plot,FigureSlot}(),
+                              WeakKeyDict{Plots.Plot,PlotTarget}(),
                               collect(String, hide_layers), dpi)
         _collect_slots!(layout, svg, nothing)
         finalizer(free, doc)

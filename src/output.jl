@@ -23,26 +23,36 @@ function _resolve_slot(layout, key::Tuple{AbstractString,AbstractString})
 end
 
 """
-    set_size_according_layout!(p, layout, rectangle_name)
-    set_size_according_layout!(p, layout, (figure_name, rectangle_name))
+    set_size_according_layout!(p, layout, rectangle_name; fit=:plotarea)
+    set_size_according_layout!(p, layout, (figure_name, rectangle_name); fit=:plotarea)
 
-Size the entire Plots.jl plot, including margins, labels, and subplots, to the
-named `figurefirst:axis` rectangle. Its physical size and the layout DPI
-determine the pixel dimensions. When several figure groups use the same
-rectangle name, select one with the tuple form. Return `p` and remember
-its rectangle in this layout for `append_figure_to_layer!`.
+By default, fit the data area of a single Cartesian 2D GR subplot to the
+named `figurefirst:axis` rectangle.
+Labels, titles, and outside legends may extend beyond the guide. A fixed
+aspect ratio must be compatible with the guide and the axis limits.
+Use `fit=:figure` to fit the entire canvas, including margins and all subplots.
+The rectangle's physical size and layout DPI determine the pixel dimensions.
+When several figure groups use the same rectangle name, select one with the
+tuple form. Return `p` and remember its rectangle and fit mode for
+`append_figure_to_layer!`.
 """
-function set_size_according_layout!(p::Plots.Plot, layout::FigureLayout, rectangle_id)
+function set_size_according_layout!(p::Plots.Plot, layout::FigureLayout, rectangle_id; fit=:plotarea)
+    fit === :figure || fit === :plotarea || throw(ArgumentError("fit must be :figure or :plotarea"))
     slot = _resolve_slot(layout, rectangle_id)
-    Plots.plot!(p; size=_slot_pixels(layout, slot), dpi=layout.dpi)
-    layout.plot_targets[p] = slot
+    size = _slot_pixels(layout, slot)
+    if fit === :plotarea
+        fitted, _ = _fit_plotarea(p, size, layout.dpi)
+        size = fitted[:size]
+    end
+    Plots.plot!(p; size, dpi=layout.dpi)
+    layout.plot_targets[p] = PlotTarget(slot, fit)
     return p
 end
 
 """Render a Plots.jl plot to an SVG string using the plot's backend."""
 to_svg_buffer(p::Plots.Plot) = sprint(show, MIME"image/svg+xml"(), p)
 
-function _transparent_plot_svg(p::Plots.Plot)
+function _transparent_plot(p::Plots.Plot)
     # Render a separate plot so later interactive displays and exports retain
     # the caller's colors, including backgrounds inherited from a theme.
     rendered = deepcopy(p)
@@ -53,7 +63,7 @@ function _transparent_plot_svg(p::Plots.Plot)
         Plots.attr!(subplot; background_color_subplot=clear, background_color_inside=clear,
                     background_color_legend=clear)
     end
-    return to_svg_buffer(rendered)
+    return rendered
 end
 
 # LightXML does not wrap the namespace-aware constructor or cross-document
@@ -150,25 +160,26 @@ function _isolate_ids!(svg, dest)
     end
 end
 
-function _place_svg!(svg, slot, p)
+function _svg_viewbox!(svg, p)
     viewbox = attribute(svg, "viewBox")
-    if isnothing(viewbox)
-        # Backends may emit only absolute dimensions. SVG's intrinsic user
-        # coordinate system is in CSS pixels (96 per inch) in that case.
-        size = p[:size]
-        w, h = map(("width", "height"), size) do key, fallback
-            dimension = attribute(svg, key)
-            isnothing(dimension) ? fallback : parse_mm(dimension) / MM_PER_PX
-        end
-        vx, vy = 0.0, 0.0
-        set_attribute(svg, "viewBox", "0 0 $w $h")
-    else
-        vx, vy, w, h = parse_viewbox(viewbox)
+    isnothing(viewbox) || return parse_viewbox(viewbox)
+    # Backends may emit only absolute dimensions. SVG's intrinsic user
+    # coordinate system is in CSS pixels (96 per inch) in that case.
+    w, h = map(("width", "height"), p[:size]) do key, fallback
+        dimension = attribute(svg, key)
+        isnothing(dimension) ? fallback : parse_mm(dimension) / MM_PER_PX
     end
+    set_attribute(svg, "viewBox", "0 0 $w $h")
+    return (0.0, 0.0, w, h)
+end
+
+function _place_svg!(svg, slot, p, area)
+    canvas = _svg_viewbox!(svg, p)
     # Inkscape measures nested SVG content in its parent's coordinate system.
     # Give the nested viewport an identity mapping and put the physical scale
     # on an ordinary SVG group, which both Inkscape and SVG renderers honor.
-    set_attributes(svg; x=vx, y=vy, width=w, height=h)
+    set_attributes(svg; x=canvas[1], y=canvas[2], width=canvas[3], height=canvas[4])
+    vx, vy, w, h = isnothing(area) ? canvas : area
     sx, sy = slot.width / w, slot.height / h
     return [sx 0 (slot.x - sx*vx); 0 sy (slot.y - sy*vy); 0 0 1]
 end
@@ -188,19 +199,26 @@ append_figure_to_layer!(layout::FigureLayout, p::Plots.Plot; layer_name=nothing)
 
 function append_figure_to_layer!(layout::FigureLayout, p::Plots.Plot,
                                  layer_name::Union{AbstractString,Nothing})
-    slot = get(layout.plot_targets, p, nothing)
-    isnothing(slot) && throw(ArgumentError(
+    target = get(layout.plot_targets, p, nothing)
+    isnothing(target) && throw(ArgumentError(
         "Call set_size_according_layout!(p, layout, rectangle_name) before appending this plot"))
     layer = _find_layer(layout.doc, layer_name)
     if isnothing(layer)
         message = isnothing(layer_name) ? "The SVG has no Inkscape layers" : "Layer '$layer_name' not found"
         throw(ArgumentError(message))
     end
-    rendered = parse_string(_transparent_plot_svg(p))
+    slot = target.slot
+    if target.fit === :plotarea
+        # Labels, legends or series may have changed since sizing.
+        fitted, area = _fit_plotarea(p, _slot_pixels(layout, slot), layout.dpi)
+    else
+        fitted, area = _transparent_plot(p), nothing
+    end
+    rendered = parse_string(to_svg_buffer(fitted))
     try
         svg = root(rendered)
         _isolate_ids!(svg, root(layout.doc))
-        placement = _place_svg!(svg, slot, p)
+        placement = _place_svg!(svg, slot, fitted, area)
 
         transform = (_layer_transform(layer) \ slot.transform) * placement
         parent = layer
