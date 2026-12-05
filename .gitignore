@@ -1,5 +1,11 @@
 .DS_Store
+/Manifest.toml
 *.svg
 *.pdf
 *.png
 *.py
+!/example/layout.svg
+!/example/output/figure.svg
+!/example/output/figure.pdf
+!/example/output/figure.png
+!/test/fixtures/*.svg

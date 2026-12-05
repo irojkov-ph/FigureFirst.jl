@@ -1,13 +1,23 @@
 name = "FigureFirst"
-uuid = "00000000-0000-0000-0000-000000000001"
-authors = []
+uuid = "f91d3679-40f4-4831-8463-dd976f0119a5"
+authors = ["Ivan Rojkov"]
 version = "0.1.0"
 
 [deps]
+Ghostscript_jll = "61579ee1-b43e-5ca0-a5da-69d92c66a64b"
 LightXML = "9c8b4983-aa76-5018-a973-4c85ecc9e179"
-PyPlot   = "d330b81b-6aea-500a-939a-2ce795aea3ee"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 
 [compat]
-julia    = "1.9"
+Ghostscript_jll = "9.55"
 LightXML = "0.9"
-PyPlot   = "2.11"
+LinearAlgebra = "1"
+Plots = "1"
+julia = "1.9"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:figurefirst="http://flyranch.github.io/figurefirst/"
+     width="101.6mm" height="76.2mm" viewBox="10 20 400 300"><g
+     id="artwork" inkscape:groupmode="layer" inkscape:label="Artwork"><text
+       x="25" y="35">Sample A</text><text
+       id="panel-label" xml:space="preserve" x="25" y="45"><tspan>(a)</tspan><tspan>  control</tspan></text></g><g
+     id="guides" inkscape:groupmode="layer" inkscape:label="Layer 3" style="opacity:0.8;display:inline">
+    <g>
+      <rect x="35" y="43" width="200" height="100">
+        <figurefirst:axis figurefirst:name="a"/>
+      </rect>
+      <figurefirst:figure figurefirst:name="fig"/>
+    </g>
+    <g transform="translate(30,50) scale(1.5)">
+      <figurefirst:figure figurefirst:name="overview"/>
+      <rect x="100" y="80" width="80" height="64">
+        <figurefirst:axis figurefirst:name="a"/>
+      </rect>
+    </g>
+  </g><g id="data" inkscape:groupmode="layer" inkscape:label="Data" transform="translate(0,10)">
+    <figurefirst:targetlayer figurefirst:name="mpl_layer"/>
+  </g></svg>

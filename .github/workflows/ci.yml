@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        julia: ['1.9', '1']
+    env:
+      GKSwstype: '100'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.julia }}
+      - name: Install SVG converter and PDF inspection tools
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin poppler-utils
+      - name: Run package tests
+        run: julia --project=. -e 'using Pkg; Pkg.test()'
